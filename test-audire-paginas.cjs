@@ -1,6 +1,16 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),{parseHTML}=require('linkedom'),vm=require('node:vm'),fs=require('node:fs');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
+test('Páginas seguem as quebras dos roteiros; contato encerra somente Sobre o Audire',async()=>{
+ for(const id of ['9b40c82f-9fde-4d5c-8a45-216ad6e1dbfd','outra-pagina']){
+  const c=ctx('pagina.html'),$=name=>c.document.getElementById(name);
+  Object.assign(c,{URL,URLSearchParams,location:{search:'?id='+id},fetch:async path=>({ok:true,json:async()=>path.endsWith('/config')?{config:{}}:{pagina:{id,titulo:'Página',corpo:' Primeiro.\r\nSegundo.\n\n  Terceiro.\rQuarto. ',links_adicionais:[]}}})});
+  vm.createContext(c);vm.runInContext(fs.readFileSync(__dirname+'/data/audire-pagina-publica.js','utf8'),c);await tick();
+  const pars=[...$('corpo').querySelectorAll('p')];assert.deepEqual(pars.slice(0,4).map(p=>p.textContent),['Primeiro.','Segundo.','Terceiro.','Quarto.']);
+  if(id==='outra-pagina'){assert.equal(pars.length,4);assert.equal($('corpo').querySelector('a'),null);}
+  else{assert.equal(pars.length,5);assert.equal(pars[4].firstElementChild.textContent,'Fale Conosco');assert.equal(pars[4].firstElementChild.getAttribute('href'),'mailto:contato@audire.pro');}
+ }
+});
 function ctx(file){const {window}=parseHTML(fs.readFileSync(__dirname+'/'+file,'utf8'));return {window,document:window.document};}
 function selects(document){const proto=Object.getPrototypeOf(document.createElement('select'));Object.defineProperty(proto,'value',{configurable:true,get(){return this.querySelector('option[selected]')?.value||this.querySelector('option')?.value||'';},set(v){for(const o of this.querySelectorAll('option'))o.toggleAttribute('selected',o.value===String(v));}});}
 test('Editor: editar, salvar e reabrir links ocultos; falha preserva campos; nome e endereço',async()=>{
