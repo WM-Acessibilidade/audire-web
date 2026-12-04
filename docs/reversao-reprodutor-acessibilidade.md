@@ -36,3 +36,11 @@ O código anterior já preservava o elemento do botão e não chamava `focus()` 
 Para validar, carregar um roteiro no Safari com VoiceOver e iniciar o áudio pela primeira vez. Confirmar se o salto e o anúncio do nome do navegador desapareceram, mantendo o anúncio de “Pausar”. Em seguida, pausar, retomar, avançar o tempo e testar novamente após carregar outro roteiro. Repetir com reprodução automática ativada e bloqueada pelo navegador.
 
 Para desfazer somente esta tentativa, reverter o commit correspondente, preservando o ajuste anterior do temporizador e dos estados de reprodução.
+
+## Restauração do botão fixo e preservação dos nós do tempo
+
+O teste com VoiceOver no iPhone não eliminou o salto na primeira reprodução. A pedido do usuário, o botão voltou ao nome fixo exato da versão anterior: “Reproduzir ou pausar”. Foram removidos os ouvintes que trocavam seu nome; a função de iniciar, pausar e retomar continua baseada em `audio.paused`. A orientação inicial já dizia “Use os botões para reproduzir ou pausar, voltar ou avançar 10 segundos e ajustar a velocidade.” e foi preservada. O aviso de bloqueio da reprodução automática também voltou a usar o nome fixo. O elemento de áudio voltou à marcação anterior, sem o `aria-hidden` experimental.
+
+O temporizador conserva o formato visual e o texto por extenso, com `aria-live="off"` e sem foco forçado. Sua atualização agora preserva os nós de texto em vez de substituí-los a cada segundo, para reduzir alterações na estrutura durante a navegação do leitor. Isso ainda precisa ser validado no VoiceOver; não confirma nem resolve, por si só, a causa do salto intermitente relatado ao percorrer o tempo.
+
+Validar no iPhone: recarregar um roteiro, iniciar o áudio e conferir o anúncio inicial; depois varrer entre velocidade, tempo e conteúdo seguinte, nos dois sentidos, repetindo durante a reprodução e com o áudio pausado. Confirmar também a leitura por extenso e a ausência de anúncios periódicos fora do temporizador.
