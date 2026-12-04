@@ -12,9 +12,14 @@ async function montar(automatico=false,bloqueado=false){
  return{document,audio:document.getElementById('audio'),button:document.getElementById('play'),event:(name)=>document.getElementById('audio').dispatchEvent(new window.Event(name)),playCalls:()=>playCalls};
 }
 (async()=>{
- const p=await montar();assert.equal(p.button.textContent,'Reproduzir');await p.button.onclick();assert.equal(p.playCalls(),1);assert.equal(p.button.textContent,'Reproduzir','Requesting play does not mean audio has started');p.event('playing');assert.equal(p.button.textContent,'Pausar');p.button.onclick();assert.equal(p.button.textContent,'Reproduzir');
+ const p=await montar(),nomeOriginal=p.button.firstChild,conteudoOriginal=p.document.getElementById('conteudo');
+ assert.equal(p.audio.getAttribute('aria-hidden'),'true','The internal audio is controlled through the public buttons');
+ function verificarNos(){assert.equal(p.document.getElementById('play'),p.button,'Keep the same button');assert.equal(p.button.firstChild,nomeOriginal,'Keep the accessible label text node');assert.equal(p.document.getElementById('conteudo'),conteudoOriginal);assert.equal(p.button.disabled,false);}
+ // No focus calls should be needed on initial playback or later state changes.
+ const focoOriginal=p.button.focus;p.button.focus=()=>{assert.fail('Playback must not force focus');};
+ assert.equal(p.button.textContent,'Reproduzir');await p.button.onclick();assert.equal(p.playCalls(),1);assert.equal(p.button.textContent,'Reproduzir','Requesting play does not mean audio has started');verificarNos();p.event('playing');assert.equal(p.button.textContent,'Pausar');verificarNos();p.event('playing');verificarNos();p.button.onclick();assert.equal(p.button.textContent,'Reproduzir');verificarNos();
  await p.button.onclick();p.event('playing');assert.equal(p.button.textContent,'Pausar');p.audio._ended=true;p.event('ended');assert.equal(p.button.textContent,'Reproduzir');p.audio._ended=false;p.audio._paused=true;p.event('playing');assert.equal(p.button.textContent,'Reproduzir','A late playing event must not override pause');
- p.audio._paused=false;p.event('playing');p.event('error');assert.equal(p.button.textContent,'Reproduzir');p.event('emptied');assert.equal(p.button.textContent,'Reproduzir');
+ p.audio._paused=false;p.event('playing');p.event('error');assert.equal(p.button.textContent,'Reproduzir');p.event('emptied');assert.equal(p.button.textContent,'Reproduzir');verificarNos();p.button.focus=focoOriginal;
  const timer=p.document.getElementById('tempo');assert.equal(timer.getAttribute('aria-live'),'off');assert.equal(timer.querySelector('[data-tempo-visual]').getAttribute('aria-hidden'),'true');assert.equal(timer.querySelector('[data-tempo-acessivel]').textContent,'Tempo decorrido: 0 segundos. Duração total: 4 minutos e 15 segundos.');assert.equal(timer.hasAttribute('tabindex'),false);assert.match(html,/\.sr-only\{position:absolute;width:1px;height:1px/);
  const a=await montar(true);assert.equal(a.playCalls(),1);assert.equal(a.button.textContent,'Reproduzir');a.event('playing');assert.equal(a.button.textContent,'Pausar');
  const b=await montar(true,true);assert.equal(b.button.textContent,'Reproduzir');assert.equal(b.document.getElementById('statusAutoplay').hidden,false);assert.match(b.document.getElementById('statusAutoplay').textContent,/Use o botão Reproduzir\./);
